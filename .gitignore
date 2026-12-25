@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Local mail storage
+mailbox/
+*.eml
+
+# Environment and logs
+.env
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -59,17 +59,17 @@ An early challenge was TCP command framing: a call to `recv()` does not necessar
 
 The implementation gradually grew to support authentication, message listing, retrieval and deletion, including multiline responses and dot-stuffing.
 
-| Command        | Description                                  |
-| -------------- | -------------------------------------------- |
-| `USER`, `PASS` | Authenticate a local user                    |
-| `STAT`         | Report message count and total size          |
-| `LIST [n]`     | List messages and their sizes                |
-| `RETR n`       | Retrieve a message                           |
-| `UIDL [n]`     | Return persistent message identifiers        |
-| `DELE n`       | Mark a message for deletion                  |
-| `RSET`         | Clear pending deletions                      |
-| `NOOP`         | Return a successful response                 |
-| `QUIT`         | Commit pending deletions and end the session |
+| Command | Description |
+| --- | --- |
+| `USER`, `PASS` | Authenticate a local user |
+| `STAT` | Report message count and total size |
+| `LIST [n]` | List messages and their sizes |
+| `RETR n` | Retrieve a message |
+| `UIDL [n]` | Return persistent message identifiers |
+| `DELE n` | Mark a message for deletion |
+| `RSET` | Clear pending deletions |
+| `NOOP` | Return a successful response |
+| `QUIT` | Commit pending deletions and end the session |
 
 Message numbers remain consistent throughout a session. Deletions are deferred until `QUIT`, so a disconnected client does not automatically remove any messages it previously marked for deletion.
 
@@ -91,21 +91,37 @@ Similarly, reply composition, conversation threading and Sent folders are handle
 
 ## Screenshots
 
-Mail exchanged between Apple Mail on macOS and Outlook Express on Windows 98 SE.
+Mail exchanged between Apple Mail on macOS and Outlook Express on Windows 98 SE. The following screenshots show the same messages from both clients.
 
-### Sending and receiving messages
+### Sending and receiving a greeting
 
-| Mac greeting                                              | Acer greeting                                               |
-| --------------------------------------------------------- | ----------------------------------------------------------- |
-| ![Greeting from the Mac](screenshots/01_Mac_Greeting.png) | ![Greeting from the Acer](screenshots/02_Acer_Greeting.png) |
+| Apple Mail — Sent | Outlook Express — Inbox |
+| --- | --- |
+| ![Mac sends a greeting to Acer](screenshots/01-macos-hello-from-mac.png) | ![Acer receives the greeting from Mac](screenshots/01-win98-hello-from-mac.jpg) |
 
-[View a reply thread](screenshots/03_Math_Question.png).
+Acer also sends its own greeting back to Mac.
 
-### Exchanging attachments
+![Acer's greeting received in Apple Mail](screenshots/02-macos-hello-from-acer.png)
 
-| Keyboard Cat                                                          | Spinning Cat                                                           |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| ![Keyboard Cat email attachment](screenshots/04_Mac_Keyboard_Cat.png) | ![Spinning Cat email attachment](screenshots/05_Acer_Spinning_Cat.png) |
+### Replying to a message
+
+| Apple Mail — Conversation | Outlook Express — Sent Items |
+| --- | --- |
+| ![Original math question and Acer's reply in Apple Mail](screenshots/03-macos-math-reply.png) | ![Acer's math reply and quoted original message in Outlook Express](screenshots/03-win98-math-reply.jpg) |
+
+Apple Mail groups the original message and reply into a conversation, while Outlook Express displays the reply with the quoted original message.
+
+### Exchanging image attachments
+
+| Apple Mail | Outlook Express |
+| --- | --- |
+| ![Keyboard Cat image sent from Apple Mail](screenshots/04-macos-keyboard-cat.png) | ![Keyboard Cat image displayed in Outlook Express](screenshots/04-win98-keyboard-cat.jpg) |
+
+Outlook Express displays the embedded image even though its attachment security policy restricts direct access to the file.
+
+Acer replies with a second image attachment, which is displayed in Apple Mail:
+
+![Spinning Cat attachment received from Acer in Apple Mail](screenshots/05-macos-spinning-cat.png)
 
 ## Getting started
 
@@ -143,18 +159,18 @@ Run both scripts from the repository root so they share the same `mailbox/` dire
 
 ### Configuring a mail client
 
-| Setting                | Outlook Express   | Apple Mail       |
-| ---------------------- | ----------------- | ---------------- |
-| Email address          | `acer@retro.test` | `mac@retro.test` |
-| Incoming protocol      | POP3              | POP3             |
-| Incoming server        | `192.168.2.1`     | `192.168.2.1`    |
-| Incoming port          | `1110`            | `1110`           |
-| Username               | `acer`            | `mac`            |
-| Password (lab default) | `retro`           | `retro`          |
-| Outgoing server        | `192.168.2.1`     | `192.168.2.1`    |
-| Outgoing port          | `2525`            | `2525`           |
-| SMTP authentication    | None              | None             |
-| SSL / TLS              | Disabled          | Disabled         |
+| Setting | Outlook Express | Apple Mail |
+| --- | --- | --- |
+| Email address | `acer@retro.test` | `mac@retro.test` |
+| Incoming protocol | POP3 | POP3 |
+| Incoming server | `192.168.2.1` | `192.168.2.1` |
+| Incoming port | `1110` | `1110` |
+| Username | `acer` | `mac` |
+| Password (lab default) | `retro` | `retro` |
+| Outgoing server | `192.168.2.1` | `192.168.2.1` |
+| Outgoing port | `2525` | `2525` |
+| SMTP authentication | None | None |
+| SSL / TLS | Disabled | Disabled |
 
 Manual account configuration may be necessary. Depending on the client, disable automatic server settings and permit plaintext authentication on the isolated test network.
 

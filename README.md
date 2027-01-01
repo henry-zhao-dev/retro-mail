@@ -4,6 +4,8 @@ Can Outlook Express on a Windows 98 SE laptop still trade emails with Apple Mail
 
 I connected the two machines over Ethernet and built a little mail system to see how it all works. I used `aiosmtpd` for SMTP and wrote the POP3 server from scratch with Python sockets. Everything stays on the local network, so there's no need for an email provider.
 
+![Acer Windows 98 boot screen](screenshots/acer-win98-boot.jpg)
+
 ## How it works
 
 Both servers run on the MacBook, with incoming messages stored locally as `.eml` files.

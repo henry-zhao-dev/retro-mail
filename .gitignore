@@ -11,6 +11,7 @@ mailbox/
 # Environment and logs
 .env
 *.log
+.vscode
 
 # OS files
 .DS_Store

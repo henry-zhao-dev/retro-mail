@@ -1,0 +1,28 @@
+[project]
+name = "retro-mail"
+version = "0.1.0"
+description = "A minimal, private email system connecting a Windows 98 SE laptop and a modern MacBook over a local Ethernet network."
+authors = [
+    {name = "Henry Zhao",email = "75873192+henry-zhao-dev@users.noreply.github.com"}
+]
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "dotenv (>=0.9.9,<0.10.0)",
+    "aiosmtpd (>=1.4.6,<2.0.0)"
+]
+
+[project.scripts]
+retro-mail = "retro_mail.cli:main"
+
+[dependency-groups]
+dev = [
+    "black (>=26.12.0,<27.0.0)"
+]
+
+[tool.black]
+line-length = 80
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

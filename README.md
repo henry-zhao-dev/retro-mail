@@ -1,10 +1,8 @@
 # Retro Mail
 
-A minimal, private email system connecting a Windows 98 SE laptop and a modern MacBook over a local Ethernet network.
+Can Outlook Express on a Windows 98 SE laptop still trade emails with Apple Mail on a modern MacBook? Turns out it can, right down to the cat pictures.
 
-Retro Mail combines an SMTP server built with `aiosmtpd` and a POP3 server implemented from scratch using Python sockets. It allows Outlook Express and Apple Mail to exchange messages, replies and attachments without an external mail provider.
-
-The project explores how traditional email protocols work and how applications developed decades apart can remain interoperable.
+I connected the two machines over Ethernet and built a little mail system to see how it all works. I used `aiosmtpd` for SMTP and wrote the POP3 server from scratch with Python sockets. Everything stays on the local network, so there's no need for an email provider.
 
 ## How it works
 
@@ -15,7 +13,7 @@ flowchart LR
     A["Windows 98 SE<br/>Outlook Express"]
     M["macOS<br/>Apple Mail"]
 
-    subgraph Server["Mail server · 192.168.2.1"]
+    subgraph Server["Mail server · MAIL_IP"]
         S["SMTP · 2525"]
         B["Local mailboxes<br/>mailbox/"]
         P["POP3 · 1110"]
@@ -29,9 +27,9 @@ flowchart LR
     P --> M
 ```
 
-SMTP handles message submission and delivery to the appropriate local mailbox. POP3 allows authenticated clients to retrieve messages from their mailboxes.
+When you hit Send, the SMTP server drops the message into the recipient’s mailbox. When you check for mail, your email app logs in to the POP3 server and downloads the messages.
 
-Every incoming message is assigned a UUID and saved in its original email format:
+Each message gets a unique ID (a UUID), which doubles as the filename for the original email.
 
 ```text
 mailbox/
@@ -41,23 +39,21 @@ mailbox/
     └── <uuid>.eml
 ```
 
-## Development process
+## How I built it
 
 ### 1. Sending mail with SMTP
 
-The project began with a basic SMTP server running on macOS. Using Telnet on Windows 98, I manually submitted messages to understand the SMTP command sequence before configuring Outlook Express as a mail client.
+I started with a basic SMTP server on the Mac. Before setting up Outlook Express, I opened Telnet on Windows 98 and typed the SMTP commands by hand to see what happens when you send an email.
 
-The SMTP handler was then extended to store messages on disk and route them according to their envelope recipients. This established the two local mailboxes, `acer@retro.test` and `mac@retro.test`.
+Next, I gave each machine a mailbox, `acer@retro.test` and `mac@retro.test`. The SMTP handler uses the envelope recipient to decide where to save each message. It writes the original bytes straight to disk, which keeps the formatting and MIME content intact.
 
-Saving the original message bytes also meant that formatting and MIME content could be preserved without implementing a separate message parser on the server.
+### 2. Writing a POP3 server from scratch
 
-### 2. Implementing POP3 from scratch
+Now I could send mail, but how would I get it back out of those folders? I used Python’s built-in `socket` module to write a POP3 server.
 
-With SMTP working, the next step was to retrieve messages from the server. Rather than using an existing POP3 server library, I implemented the protocol using Python's standard `socket` module.
+One of the first things I ran into was that a single call to `recv()` might give me only part of a command. So the server collects bytes until it sees the CRLF line ending that marks the end of the command.
 
-An early challenge was TCP command framing: a call to `recv()` does not necessarily return an entire command. The server therefore buffers incoming bytes until it encounters a CRLF line ending.
-
-The implementation gradually grew to support authentication, message listing, retrieval and deletion, including multiline responses and dot-stuffing.
+I added support for multiline responses, dot-stuffing and the following commands.
 
 | Command | Description |
 | --- | --- |
@@ -71,150 +67,153 @@ The implementation gradually grew to support authentication, message listing, re
 | `NOOP` | Return a successful response |
 | `QUIT` | Commit pending deletions and end the session |
 
-Message numbers remain consistent throughout a session. Deletions are deferred until `QUIT`, so a disconnected client does not automatically remove any messages it previously marked for deletion.
+Message numbers stay the same for the whole session. If the connection drops after `DELE` but before `QUIT`, the messages are still there the next time you log in.
 
-### 3. Achieving client interoperability
+### 3. Getting Apple Mail to play along
 
-Outlook Express was able to send and receive mail using the basic implementation, but Apple Mail initially had difficulty retrieving messages correctly.
+Outlook Express could already send and receive mail, but Apple Mail was having trouble picking up messages.
 
-Inspecting the POP3 command logs revealed that Apple Mail requested `UIDL`, which provides persistent identifiers for messages across sessions. Since each stored message already had a UUID filename, the same identifier could be returned directly to the client.
+The POP3 logs gave me a clue. Apple Mail kept asking for `UIDL`, a way to recognize the same message across sessions. I already had a unique ID for every message sitting right there in its filename.
 
-Adding `UIDL` resolved the retrieval issue without requiring changes to either mail client.
+Once I added `UIDL` and returned those UUIDs, Apple Mail picked up the messages too.
 
 ### 4. Replies and attachments
 
-Once bidirectional delivery worked, the system was tested with replies, formatted messages and image attachments.
+With mail flowing both ways, I tried replies, formatted messages and, of course, cat pictures.
 
-Attachment support required no additional image-handling logic on the server. MIME metadata and Base64-encoded attachment data were already included in the original message by the sending client. Preserving the complete message allowed the receiving client to interpret and display its contents.
+The nice surprise was that I didn’t have to write any code to handle images. The sending app had already packed the MIME headers and Base64-encoded attachment into the email. Since the server saved the whole thing, the receiving app had everything it needed to display the picture.
 
-Similarly, reply composition, conversation threading and Sent folders are handled by the mail clients rather than the POP3 server.
+The mail apps also take care of writing replies, grouping conversations and keeping copies in their Sent folders.
 
 ## Screenshots
 
-Mail exchanged between Apple Mail on macOS and Outlook Express on Windows 98 SE. The following screenshots show the same messages from both clients.
+Here’s what the exchange looked like on the MacBook and the Windows 98 laptop, an Acer.
 
 ### Sending and receiving a greeting
 
-| Apple Mail — Sent | Outlook Express — Inbox |
-| --- | --- |
-| ![Mac sends a greeting to Acer](screenshots/01-macos-hello-from-mac.png) | ![Acer receives the greeting from Mac](screenshots/01-win98-hello-from-mac.jpg) |
+**Apple Mail — Sent**
 
-Acer also sends its own greeting back to Mac.
+![Mac sends a greeting to Acer](screenshots/01-macos-hello-from-mac.png)
+
+**Outlook Express — Inbox**
+
+![Acer receives the greeting from Mac](screenshots/01-win98-hello-from-mac.jpg)
+
+The Acer says hello back.
 
 ![Acer's greeting received in Apple Mail](screenshots/02-macos-hello-from-acer.png)
 
 ### Replying to a message
 
-| Apple Mail — Conversation | Outlook Express — Sent Items |
-| --- | --- |
-| ![Original math question and Acer's reply in Apple Mail](screenshots/03-macos-math-reply.png) | ![Acer's math reply and quoted original message in Outlook Express](screenshots/03-win98-math-reply.jpg) |
+**Apple Mail — Conversation**
+
+![Original math question and Acer's reply in Apple Mail](screenshots/03-macos-math-reply.png)
+
+**Outlook Express — Sent Items**
+
+![Acer's math reply and quoted original message in Outlook Express](screenshots/03-win98-math-reply.jpg)
 
 Apple Mail groups the original message and reply into a conversation, while Outlook Express displays the reply with the quoted original message.
 
 ### Exchanging image attachments
 
-| Apple Mail | Outlook Express |
-| --- | --- |
-| ![Keyboard Cat image sent from Apple Mail](screenshots/04-macos-keyboard-cat.png) | ![Keyboard Cat image displayed in Outlook Express](screenshots/04-win98-keyboard-cat.jpg) |
+**Apple Mail**
+
+![Keyboard Cat image sent from Apple Mail](screenshots/04-macos-keyboard-cat.png)
+
+**Outlook Express**
+
+![Keyboard Cat image displayed in Outlook Express](screenshots/04-win98-keyboard-cat.jpg)
 
 Outlook Express displays the embedded image even though its attachment security policy restricts direct access to the file.
 
-Acer replies with a second image attachment, which is displayed in Apple Mail:
+The Acer replies to Keyboard Cat with Spinning Cat.
 
 ![Spinning Cat attachment received from Acer in Apple Mail](screenshots/05-macos-spinning-cat.png)
 
 ## Getting started
 
-### Requirements
-
-- Python 3.10 or newer on the server host
-- A trusted local network
-- `aiosmtpd`
-
 ### Installation
 
-From the repository root, create a virtual environment and install the dependency:
+Install Python 3.11 or newer and Poetry on the server. From the repository root, install the project and its dependencies, then create a local configuration file if one doesn't already exist.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
+poetry install
+cp -n .env.example .env
 ```
 
-The default server address is `192.168.2.1`. If using a different local address, update the bind address in both server scripts and the connection address in the relevant test utilities and mail clients.
+### Configuration
+
+Edit `.env` before starting the servers. Git ignores this file.
+
+| Variable | Purpose |
+| --- | --- |
+| `MAIL_IP` | Set this to the server’s LAN address. The template uses the loopback address, which only accepts connections from the server itself. |
+| `MAIL_ACCOUNTS` | Map each email address to a mailbox name. The mailbox name is also the POP3 username. |
+| `MAIL_PASSWORDS` | Map each mailbox name to a password. Replace the example passwords with ones used only for this project. |
+
+Keep each JSON map on one line. Restart both servers after changing the configuration.
 
 ### Starting the servers
 
-Run the SMTP and POP3 servers in separate terminals, with the virtual environment activated in each:
+From the repository root, start SMTP and POP3 together in one terminal.
 
 ```bash
-python smtp_server.py
+poetry run retro-mail
 ```
 
-```bash
-python pop3_socket.py
-```
-
-Run both scripts from the repository root so they share the same `mailbox/` directory. Mailboxes are created automatically when messages are delivered.
+Press Ctrl+C to stop both servers. SMTP creates mailboxes under `mailbox/` in the current working directory when messages arrive.
 
 ### Configuring a mail client
+
+The example below uses the accounts from `.env.example`. Use your `MAIL_IP` value for both incoming and outgoing mail.
 
 | Setting | Outlook Express | Apple Mail |
 | --- | --- | --- |
 | Email address | `acer@retro.test` | `mac@retro.test` |
 | Incoming protocol | POP3 | POP3 |
-| Incoming server | `192.168.2.1` | `192.168.2.1` |
+| Incoming server | `MAIL_IP` | `MAIL_IP` |
 | Incoming port | `1110` | `1110` |
 | Username | `acer` | `mac` |
-| Password (lab default) | `retro` | `retro` |
-| Outgoing server | `192.168.2.1` | `192.168.2.1` |
+| Password | Value for `acer` in `.env` | Value for `mac` in `.env` |
+| Outgoing server | `MAIL_IP` | `MAIL_IP` |
 | Outgoing port | `2525` | `2525` |
 | SMTP authentication | None | None |
 | SSL / TLS | Disabled | Disabled |
 
-Manual account configuration may be necessary. Depending on the client, disable automatic server settings and permit plaintext authentication on the isolated test network.
+You may need to turn off automatic server settings and enter these details by hand. Only allow plaintext authentication on your isolated test network.
 
 The email addresses are local to the project and do not require public DNS or an external mail relay. To retain delivered messages, configure the client to leave copies on the server.
 
-### Test utilities
+### Checking delivery
 
-Run these commands from the repository root:
-
-```bash
-python scripts/send_test.py
-python scripts/receive_mail.py
-python scripts/read_test.py
-```
-
-- `send_test.py` submits a sample message from Mac to Acer.
-- `receive_mail.py` retrieves messages addressed to Mac without deleting them.
-- `read_test.py` inspects stored `.eml` files directly.
-
-For an end-to-end test using only the Python utilities, change the recipient in the send script or the username in the receive script so both target the same account.
+Send a message from Apple Mail to `acer@retro.test`. Check for new mail in Outlook Express, reply to the message, then check for the reply in Apple Mail. If a message is missing, look for its `.eml` file in the recipient’s mailbox to see whether SMTP delivered it.
 
 ## Repository structure
 
 ```text
 retro-mail/
+├── .env.example
 ├── .gitignore
 ├── README.md
-├── requirements.txt
-├── smtp_server.py
-├── pop3_socket.py
-├── scripts/
-│   ├── send_test.py
-│   ├── receive_mail.py
-│   └── read_test.py
-└── screenshots/
+├── poetry.lock
+├── pyproject.toml
+├── screenshots/
+└── src/
+    └── retro_mail/
+        ├── cli.py
+        ├── mail_config.py
+        ├── pop3_server.py
+        └── smtp_server.py
 ```
 
-Runtime mailboxes, virtual environments and Python caches are excluded from version control.
+Git ignores `.env`, local mailboxes, virtual environments and Python caches.
 
 ## Limitations
 
-Retro Mail is an educational implementation intended for an isolated, trusted local network. It is not a production-ready mail server.
+I built Retro Mail to learn how email works. Keep it on an isolated local network you trust. It’s not ready for production.
 
-- SMTP is unauthenticated, and POP3 uses hardcoded credentials over plaintext connections.
+- SMTP is unauthenticated, and POP3 transmits credentials in plaintext.
 - The POP3 server handles one client session at a time and does not implement all optional commands, including `CAPA` and `TOP`.
 - There is no IMAP, external mail relay, spam filtering or comprehensive error recovery.
 

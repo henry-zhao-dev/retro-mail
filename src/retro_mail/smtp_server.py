@@ -1,22 +1,20 @@
-from aiosmtpd.controller import Controller
 from pathlib import Path
 from uuid import uuid4
-import time
+
+from aiosmtpd.controller import Controller
+
+from retro_mail.mail_config import ACCOUNTS, HOST
 
 
 class MailHandler:
     async def handle_DATA(self, server, session, envelope):
-        accounts = {
-            "acer@retro.test": "acer",
-            "mac@retro.test": "mac"
-        }
-
+        # Check every recipient before writing so an unknown address rejects the whole delivery.
         for recipient in envelope.rcpt_tos:
-            if recipient not in accounts:
+            if recipient not in ACCOUNTS:
                 return "550 Unknown recipient"
 
         for recipient in envelope.rcpt_tos:
-            mailbox = Path("mailbox") / accounts[recipient]
+            mailbox = Path("mailbox") / ACCOUNTS[recipient]
             mailbox.mkdir(parents=True, exist_ok=True)
 
             filename = mailbox / f"{uuid4()}.eml"
@@ -29,18 +27,9 @@ class MailHandler:
         return "250 OK"
 
 
-controller = Controller(
-    MailHandler(),
-    hostname="192.168.2.1",
-    port=2525
-)
-
-controller.start()
-
-print("Retro Mail Server running")
-
-try:
-    while True:
-        time.sleep(1)
-except KeyboardInterrupt:
-    controller.stop()
+def start_smtp() -> Controller:
+    # Controller runs SMTP on its own thread while POP3 serves the main thread.
+    controller = Controller(MailHandler(), hostname=HOST, port=2525)
+    controller.start()
+    print(f"SMTP listening on {HOST}:2525")
+    return controller

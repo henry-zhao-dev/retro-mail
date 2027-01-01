@@ -1,7 +1,7 @@
 import socket
 from pathlib import Path
 
-from retro_mail.mail_config import HOST, PASSWORDS
+from retro_mail.mail_config import HOST, PASSWORDS, POP3_PORT
 
 
 def handle_session(conn: socket.socket, addr: socket._RetAddress):
@@ -220,9 +220,9 @@ def start_pop3():
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:
         server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 
-        server.bind((HOST, 1110))
+        server.bind((HOST, POP3_PORT))
         server.listen()
-        print(f"POP3 listening on {HOST}:1110")
+        print(f"POP3 listening on {HOST}:{POP3_PORT}")
 
         while True:
             print("Waiting for connection...")

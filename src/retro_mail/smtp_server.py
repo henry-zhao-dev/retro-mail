@@ -3,7 +3,7 @@ from uuid import uuid4
 
 from aiosmtpd.controller import Controller
 
-from retro_mail.mail_config import ACCOUNTS, HOST
+from retro_mail.mail_config import ACCOUNTS, HOST, SMTP_PORT
 
 
 class MailHandler:
@@ -29,7 +29,7 @@ class MailHandler:
 
 def start_smtp() -> Controller:
     # Controller runs SMTP on its own thread while POP3 serves the main thread.
-    controller = Controller(MailHandler(), hostname=HOST, port=2525)
+    controller = Controller(MailHandler(), hostname=HOST, port=SMTP_PORT)
     controller.start()
-    print(f"SMTP listening on {HOST}:2525")
+    print(f"SMTP listening on {HOST}:{SMTP_PORT}")
     return controller
